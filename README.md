@@ -11,6 +11,17 @@ You keep sending email from your own mailbox. Every 5 minutes a cron job reads y
 
 Only messages that involve companies on your list are stored. Personal mail is ignored.
 
+## Screenshots
+Made-up demo data (all companies and addresses are fictional).
+
+| Today | Companies |
+|---|---|
+| ![Today view](docs/screenshots/today.png) | ![Companies list](docs/screenshots/companies.png) |
+
+| Campaign | Phone |
+|---|---|
+| ![Campaign view](docs/screenshots/campaign.png) | <img src="docs/screenshots/today-mobile.png" alt="Today view on a phone" width="260"> |
+
 ## Guard rails
 - The same company (email or domain) cannot be added twice.
 - Two team members cannot contact the same company: a company with an active status or contact in the last 60 days belongs to whoever is working on it.
