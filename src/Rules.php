@@ -7,10 +7,10 @@ namespace WM;
 final class Rules
 {
     public const FREE_MAIL = ['gmail.com', 'googlemail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'inbox.lt', 'one.lt', 'takas.lt', 'splius.lt', 'mail.ru', 'yandex.ru', 'zebra.lt', 'delfi.lt', 'balticum-tv.lt', 'kaunas.balt.net'];
-    public const ST_LABEL = ['klientas' => 'Klientas', 'konsultacija' => 'Pokalbis', 'atsake' => 'Atsakė', 'issiusta' => 'Laukia atsakymo', 'neatsake' => 'Neatsakė',
-        'nesidomi' => 'Nesidomi', 'nesiusti' => 'Nesiųsti', 'nepristatyta' => 'Nepristatyta', 'juodrastis' => 'Juodraštis', 'rezervas' => 'Atsarga'];
+    public const ST_LABEL = ['klientas' => 'Client', 'konsultacija' => 'In talks', 'atsake' => 'Replied', 'issiusta' => 'Waiting', 'neatsake' => 'No reply',
+        'nesidomi' => 'Not interested', 'nesiusti' => 'Do not contact', 'nepristatyta' => 'Bounced', 'juodrastis' => 'Draft', 'rezervas' => 'Reserve'];
     public const EV_TO_STATUS = ['atsake' => 'atsake', 'atsisake' => 'nesiusti', 'skambutis' => 'konsultacija', 'klientas' => 'klientas', 'nepristatyta' => 'nepristatyta'];
-    public const NEXT_ON_EVENT = ['atsake' => 'Atsakyti ir pasiūlyti demo su jų pavadinimu', 'nepristatyta' => 'Rasti kitą viešą el. paštą (svetainė / 1551.lt) arba paskambinti'];
+    public const NEXT_ON_EVENT = ['atsake' => 'Reply and offer a demo with their name on it', 'nepristatyta' => 'Find another public email (their website) or call'];
     public const CLOSED = ['nesidomi', 'nesiusti', 'neatsake'];
     /* įmonė „užimta“ kitos narės, jei ji su ja aktyviai dirba */
     public const ACTIVE_STATUSES = ['juodrastis', 'issiusta', 'atsake', 'konsultacija', 'klientas'];
@@ -56,14 +56,14 @@ final class Rules
         if ($ns === 'atsake' && in_array($c['status'] ?? '', ['konsultacija', 'klientas'], true)) $ns = null;
         if ($ns && ($c['status'] ?? '') !== $ns) {
             $ops[] = ['op' => 'add', 'coll' => 'events', 'value' => ['id' => self::eid('m'), 'company' => $c['id'], 'campaign' => null, 'date' => $date, 'time' => $time,
-                'type' => 'busena', 'text' => (self::ST_LABEL[$c['status'] ?? ''] ?? ($c['status'] ?? '')) . ' → ' . self::ST_LABEL[$ns] . ' · automatiškai iš pašto', 'by' => $by]];
+                'type' => 'busena', 'text' => (self::ST_LABEL[$c['status'] ?? ''] ?? ($c['status'] ?? '')) . ' → ' . self::ST_LABEL[$ns] . ' · automatically from mail', 'by' => $by]];
             $set['status'] = $ns;
             if (in_array($ns, self::CLOSED, true)) { $set['next'] = null; $set['next_date'] = null; }
             if ($ns === 'nesiusti') {
                 $dom = $c['domain'] ?? '';
                 if (!$dom && !empty($c['email'])) { $d = self::domainOf($c['email']); if (!self::isFree($d)) $dom = $d; }
-                if ($dom) $ops[] = ['op' => 'upsert', 'coll' => 'blocklist', 'value' => ['domain' => $dom, 'name' => $c['name'] ?? $dom, 'reason' => "atsakė „ne“ $date", 'date' => $date]];
-                if (!empty($c['email'])) $ops[] = ['op' => 'upsert', 'coll' => 'blocklist', 'value' => ['domain' => strtolower($c['email']), 'name' => $c['name'] ?? '', 'reason' => "atsakė „ne“ $date", 'date' => $date]];
+                if ($dom) $ops[] = ['op' => 'upsert', 'coll' => 'blocklist', 'value' => ['domain' => $dom, 'name' => $c['name'] ?? $dom, 'reason' => "said no $date", 'date' => $date]];
+                if (!empty($c['email'])) $ops[] = ['op' => 'upsert', 'coll' => 'blocklist', 'value' => ['domain' => strtolower($c['email']), 'name' => $c['name'] ?? '', 'reason' => "said no $date", 'date' => $date]];
             }
         }
         if (array_key_exists($type, self::NEXT_ON_EVENT)) {

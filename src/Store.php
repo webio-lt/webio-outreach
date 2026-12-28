@@ -71,7 +71,7 @@ final class Store
      */
     public static function apply(array $ops, array $actor, bool $guard = true): int
     {
-        if (!$ops) throw new ApiError(400, 'Nėra operacijų');
+        if (!$ops) throw new ApiError(400, 'No operations');
         $pdo = Db::pdo();
         $pdo->beginTransaction();
         try {
@@ -88,11 +88,11 @@ final class Store
                     continue;
                 }
                 $coll = $o['coll'] ?? '';
-                if (!isset(self::COLLS[$coll])) throw new ApiError(400, "Nežinoma kolekcija: $coll");
+                if (!isset(self::COLLS[$coll])) throw new ApiError(400, "Unknown collection: $coll");
                 $key = self::COLLS[$coll];
                 if ($o['op'] === 'add' || $o['op'] === 'upsert') {
                     $v = $o['value'] ?? null;
-                    if (!is_array($v) || !isset($v[$key]) || $v[$key] === '') throw new ApiError(400, "Trūksta $key ($coll)");
+                    if (!is_array($v) || !isset($v[$key]) || $v[$key] === '') throw new ApiError(400, "Missing $key ($coll)");
                     $old = self::get($coll, (string) $v[$key]);
                     if ($o['op'] === 'add' && $old) throw new ApiError(409, "Jau yra: $coll/" . $v[$key]);
                     $new = $old ? array_merge($old, $v) : $v;
@@ -119,7 +119,7 @@ final class Store
                     Db::run('DELETE FROM records WHERE coll = ? AND rid = ?', [$coll, $id]);
                     continue;
                 }
-                throw new ApiError(400, 'Nežinoma operacija: ' . $o['op']);
+                throw new ApiError(400, 'Unknown operation: ' . $o['op']);
             }
             $meta['rev'] = (int) ($meta['rev'] ?? 0) + 1;
             $meta['updated'] = date('Y-m-d\TH:i');

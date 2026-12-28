@@ -12,15 +12,17 @@ You keep sending email from your own mailbox. Every 5 minutes a cron job reads y
 Only messages that involve companies on your list are stored. Personal mail is ignored.
 
 ## Screenshots
-Made-up demo data (all companies and addresses are fictional).
+Made-up demo data: every company and address here is fictional.
 
 | Today | Companies |
 |---|---|
 | ![Today view](docs/screenshots/today.png) | ![Companies list](docs/screenshots/companies.png) |
 
-| Campaign | Phone |
+| Company card | Campaign |
 |---|---|
-| ![Campaign view](docs/screenshots/campaign.png) | <img src="docs/screenshots/today-mobile.png" alt="Today view on a phone" width="260"> |
+| ![Company card](docs/screenshots/card.png) | ![Campaign view](docs/screenshots/campaign.png) |
+
+<img src="docs/screenshots/today-mobile.png" alt="Today view on a phone" width="260">
 
 ## Guard rails
 - The same company (email or domain) cannot be added twice.
@@ -30,7 +32,9 @@ Made-up demo data (all companies and addresses are fictional).
 - Every change is an operation in an audit log (`POST /api/ops`); mailbox passwords are encrypted (AES-256-GCM).
 
 ## Interface
-Lithuanian for now. Views: Today, Companies, Campaigns, Mail, Niches, Do-not-contact, Settings (mailboxes, members, API tokens).
+English. Views: Today, Companies, Campaigns, Mail, Niches, Do not contact, Settings (mailboxes, members, API tokens).
+
+We built it for ourselves in Lithuania, so some code comments are still in Lithuanian, and the "no" detection understands both Lithuanian and English replies. Internal status ids (`issiusta`, `atsake`, …) are Lithuanian too; they are just keys.
 
 ## Install
 ```

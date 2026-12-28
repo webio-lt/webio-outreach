@@ -8,7 +8,7 @@ final class Importer
 {
     public static function fromDoc(array $doc, int $ownerId, bool $replace = false): array
     {
-        foreach (array_keys(Store::COLLS) as $c) if (!isset($doc[$c]) || !is_array($doc[$c])) throw new ApiError(400, "Faile nėra „$c“ – ar tai Webio Marketing db.json?");
+        foreach (array_keys(Store::COLLS) as $c) if (!isset($doc[$c]) || !is_array($doc[$c])) throw new ApiError(400, "The file has no \"$c\". Is this a Webio Outreach db.json?");
         $pdo = Db::pdo();
         $pdo->beginTransaction();
         try {

@@ -14,9 +14,9 @@ final class Api
         header('Cache-Control: no-store');
         header('X-Content-Type-Options: nosniff');
         try {
-            if (!wm_config()) throw new ApiError(503, 'Įrankis dar nesukonfigūruotas – atidarykite /setup');
+            if (!wm_config()) throw new ApiError(503, 'Not configured yet. Open /setup');
             $raw = file_get_contents('php://input') ?: '';
-            if (strlen($raw) > 8_000_000) throw new ApiError(413, 'Per didelė užklausa');
+            if (strlen($raw) > 8_000_000) throw new ApiError(413, 'Request too large');
             self::$body = $raw !== '' ? (json_decode($raw, true) ?? []) : [];
             if ($method !== 'GET' && !isset($_SERVER['HTTP_AUTHORIZATION']) && !isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
                 // naršyklės užklausos: tik JSON iš to paties šaltinio (CSRF apsauga kartu su SameSite=Strict)
@@ -25,7 +25,7 @@ final class Api
                 if ($origin !== '') {
                     $o = parse_url($origin);
                     $oh = strtolower(($o['host'] ?? '') . (isset($o['port']) ? ':' . $o['port'] : ''));
-                    if ($oh !== strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''))) throw new ApiError(403, 'Kitas šaltinis');
+                    if ($oh !== strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''))) throw new ApiError(403, 'Cross-origin request refused');
                 }
             }
             $out = self::route($method, trim($path, '/'));
@@ -36,7 +36,7 @@ final class Api
         } catch (\Throwable $e) {
             wm_log('error', $e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
             http_response_code(500);
-            echo json_encode(['error' => 'Serverio klaida. Detalės – storage/logs/error.log'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['error' => 'Server error. Details in storage/logs/error.log'], JSON_UNESCAPED_UNICODE);
         }
     }
 
@@ -103,7 +103,7 @@ final class Api
                 header('Content-Disposition: attachment; filename="webio-marketing-' . date('Y-m-d') . '.json"');
                 return Store::load();
         }
-        throw new ApiError(404, 'Nėra tokio adreso: ' . $p);
+        throw new ApiError(404, 'No such endpoint: ' . $p);
     }
 
     private static function users(bool $full = false): array
@@ -119,8 +119,8 @@ final class Api
     private static function ops(array $me): array
     {
         $ops = self::in('ops');
-        if (!is_array($ops) || !$ops) throw new ApiError(400, 'Nėra operacijų');
-        if (count($ops) > 3000) throw new ApiError(413, 'Per daug operacijų vienu kartu');
+        if (!is_array($ops) || !$ops) throw new ApiError(400, 'No operations');
+        if (count($ops) > 3000) throw new ApiError(413, 'Too many operations at once');
         $label = Auth::viaToken() && self::in('by') === 'claude' ? 'claude' : $me['label'];
         $rev = Store::apply($ops, Auth::actor($me, $label));
         return ['rev' => $rev];
@@ -196,7 +196,7 @@ final class Api
     private static function message(int $id): array
     {
         $m = Db::one('SELECT * FROM messages WHERE id = ?', [$id]);
-        if (!$m) throw new ApiError(404, 'Laiškas nerastas');
+        if (!$m) throw new ApiError(404, 'Email not found');
         return $m;
     }
 
@@ -212,8 +212,8 @@ final class Api
     private static function mailboxOwn(array $me, ?int $id): array
     {
         $mb = $id ? Db::one('SELECT * FROM mailboxes WHERE id = ? AND active = 1', [$id]) : null;
-        if (!$mb) throw new ApiError(404, 'Dėžutė nerasta');
-        if ((int) $mb['user_id'] !== $me['id'] && $me['role'] !== 'admin') throw new ApiError(403, 'Tai kitos narės dėžutė');
+        if (!$mb) throw new ApiError(404, 'Mailbox not found');
+        if ((int) $mb['user_id'] !== $me['id'] && $me['role'] !== 'admin') throw new ApiError(403, 'This mailbox belongs to another member');
         return $mb;
     }
 
@@ -228,7 +228,7 @@ final class Api
             'imap_user' => self::str('imap_user', 190) ?: ($old['imap_user'] ?? self::str('address', 190)),
             'daily_limit' => max(1, min(500, (int) (self::in('daily_limit') ?: ($old['daily_limit'] ?? 20)))),
         ];
-        if (!filter_var($f['address'], FILTER_VALIDATE_EMAIL)) throw new ApiError(400, 'Neteisingas dėžutės adresas');
+        if (!filter_var($f['address'], FILTER_VALIDATE_EMAIL)) throw new ApiError(400, 'Invalid mailbox address');
         try { Imap::assertPublicHost($f['imap_host'], $f['imap_port']); } catch (\RuntimeException $e) { throw new ApiError(400, $e->getMessage()); }
         $pass = (string) self::in('imap_pass', '');
         $userId = $old ? (int) $old['user_id'] : (int) (($me['role'] === 'admin' && self::in('user_id')) ? self::in('user_id') : $me['id']);
@@ -239,7 +239,7 @@ final class Api
             $p[] = $id;
             Db::run($sql, $p);
         } else {
-            if ($pass === '') throw new ApiError(400, 'Įveskite pašto slaptažodį (Gmail – programos slaptažodį)');
+            if ($pass === '') throw new ApiError(400, 'Enter the mailbox password (for Gmail, an app password)');
             Db::run('INSERT INTO mailboxes (user_id, label, address, imap_host, imap_port, imap_user, imap_pass, daily_limit, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
                 [$userId, $f['label'] ?: $f['address'], $f['address'], $f['imap_host'], $f['imap_port'], $f['imap_user'], Crypto::encrypt($pass), $f['daily_limit'], Db::now()]);
             $id = Db::lastId();
@@ -263,7 +263,7 @@ final class Api
         $palette = ['#2F3BE8', '#D9480F', '#0B7A55', '#9C36B5', '#C2255C'];
         $n = (int) (Db::one('SELECT COUNT(*) n FROM users')['n'] ?? 0);
         $r = Auth::createUser(self::str('name', 80), self::str('email', 190), self::str('role', 10) ?: 'member', null, self::str('color', 9) ?: $palette[$n % count($palette)]);
-        return ['id' => $r['id'], 'link' => self::inviteLink($r['invite']), 'note' => 'Nuoroda galioja 7 dienas. Nusiųskite ją pati – narė susikurs slaptažodį.'];
+        return ['id' => $r['id'], 'link' => self::inviteLink($r['invite']), 'note' => 'The link is valid for 7 days. Send it yourself; the member will set a password.'];
     }
 
     private static function reinvite(int $id): array
@@ -276,7 +276,7 @@ final class Api
     private static function inviteInfo(string $token): array
     {
         $u = $token ? Db::one('SELECT name, email, invite_expires FROM users WHERE invite_hash = ? AND active = 1', [hash('sha256', $token)]) : null;
-        if (!$u || ($u['invite_expires'] && $u['invite_expires'] < Db::now())) throw new ApiError(404, 'Kvietimas negalioja arba pasibaigė');
+        if (!$u || ($u['invite_expires'] && $u['invite_expires'] < Db::now())) throw new ApiError(404, 'Invite is invalid or expired');
         return ['name' => $u['name'], 'email' => $u['email']];
     }
 
@@ -290,7 +290,7 @@ final class Api
             if (self::in('active') !== null) { $set[] = 'active = ?'; $p[] = self::in('active') ? 1 : 0; }
             if (in_array(self::in('role'), ['admin', 'member'], true)) { $set[] = 'role = ?'; $p[] = self::in('role'); }
         }
-        if (!$set) throw new ApiError(400, 'Nėra ką keisti');
+        if (!$set) throw new ApiError(400, 'Nothing to change');
         $p[] = $id;
         Db::run('UPDATE users SET ' . implode(', ', $set) . ' WHERE id = ?', $p);
         return ['ok' => true, 'users' => self::users(true)];

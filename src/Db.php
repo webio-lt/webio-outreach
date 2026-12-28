@@ -16,7 +16,7 @@ final class Db
     {
         if (self::$pdo) return self::$pdo;
         $c = wm_config();
-        if (!$c) throw new \RuntimeException('Nėra konfigūracijos (storage/config.php). Atidarykite /setup.');
+        if (!$c) throw new \RuntimeException('No configuration (storage/config.php). Open /setup.');
         self::$pdo = self::connect($c['db']);
         return self::$pdo;
     }

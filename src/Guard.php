@@ -10,9 +10,9 @@ final class Guard
 
     private function userName(?int $id): string
     {
-        if (!$id) return 'kita narė';
+        if (!$id) return 'another member';
         $u = Db::one('SELECT name FROM users WHERE id = ?', [$id]);
-        return $u['name'] ?? 'kita narė';
+        return $u['name'] ?? 'another member';
     }
 
     public static function blocked(?string $email, ?string $domain): ?array
@@ -54,10 +54,10 @@ final class Guard
                 $dup = Db::one("SELECT rid, owner_id, data FROM records WHERE coll = 'companies' AND rid <> ? AND (" . implode(' OR ', $w) . ')', array_merge([(string) $new['id']], $p));
                 if ($dup) {
                     $d = json_decode($dup['data'], true);
-                    throw new ApiError(409, sprintf('„%s“ jau yra sąraše (%s, %s).', $d['name'] ?? $dup['rid'], $this->userName($dup['owner_id'] ? (int) $dup['owner_id'] : null), Rules::ST_LABEL[$d['status'] ?? ''] ?? ''), ['code' => 'duplicate', 'company' => $dup['rid']]);
+                    throw new ApiError(409, sprintf('"%s" is already on the list (%s, %s).', $d['name'] ?? $dup['rid'], $this->userName($dup['owner_id'] ? (int) $dup['owner_id'] : null), Rules::ST_LABEL[$d['status'] ?? ''] ?? ''), ['code' => 'duplicate', 'company' => $dup['rid']]);
                 }
             }
-            if ($b = self::blocked($email, $domain)) throw new ApiError(409, sprintf('„%s“ yra „Nesiųsti“ sąraše (%s).', $new['name'] ?? $new['id'], $b['reason'] ?? ''), ['code' => 'blocked']);
+            if ($b = self::blocked($email, $domain)) throw new ApiError(409, sprintf('"%s" is on the do-not-contact list (%s).', $new['name'] ?? $new['id'], $b['reason'] ?? ''), ['code' => 'blocked']);
             return;
         }
 
@@ -65,14 +65,14 @@ final class Guard
         $added = array_diff($new['campaigns'] ?? [], $old['campaigns'] ?? []);
         if (!$added) return;
         if (($old['status'] ?? '') === 'nesiusti' || self::blocked($email, $domain)) {
-            throw new ApiError(409, sprintf('„%s“ atsisakė laiškų – į kampanijas nebeįtraukiama.', $old['name'] ?? $old['id']), ['code' => 'blocked']);
+            throw new ApiError(409, sprintf('"%s" said no, so it can\'t be added to campaigns.', $old['name'] ?? $old['id']), ['code' => 'blocked']);
         }
         $owner = isset($old['owner']) ? (int) $old['owner'] : 0;
         foreach ($added as $kid) {
             $k = Store::get('campaigns', (string) $kid);
             $kOwner = $k && isset($k['owner']) ? (int) $k['owner'] : (int) ($this->actor['id'] ?? 0);
             if ($owner && $kOwner && $owner !== $kOwner && self::locked($old)) {
-                throw new ApiError(409, sprintf('„%s“ dabar dirba %s (%s) – kad nerašytumėte tai pačiai įmonei dviese, į kitą kampaniją neįtraukiama.', $old['name'] ?? $old['id'], $this->userName($owner), Rules::ST_LABEL[$old['status'] ?? ''] ?? ''), ['code' => 'owned', 'owner' => $owner]);
+                throw new ApiError(409, sprintf('%2$s is working with "%1$s" (%3$s). It can\'t be added to another campaign, so the two of you don\'t email the same company.', $old['name'] ?? $old['id'], $this->userName($owner), Rules::ST_LABEL[$old['status'] ?? ''] ?? ''), ['code' => 'owned', 'owner' => $owner]);
             }
         }
     }
@@ -80,7 +80,7 @@ final class Guard
     public function checkRemove(string $coll, array $old): void
     {
         if ($coll === 'companies' && ($this->actor['role'] ?? '') !== 'admin' && isset($old['owner']) && (int) $old['owner'] !== (int) ($this->actor['id'] ?? 0)) {
-            throw new ApiError(403, 'Kitos narės įmonės pašalinti negalima.');
+            throw new ApiError(403, 'You can\'t remove another member\'s company.');
         }
     }
 }

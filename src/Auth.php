@@ -75,13 +75,13 @@ final class Auth
         $ip = self::ip();
         $since = gmdate('Y-m-d H:i:s', time() - 15 * 60);
         $fails = (int) (Db::one('SELECT COUNT(*) n FROM login_attempts WHERE ip = ? AND at > ? AND ok = 0', [$ip, $since])['n'] ?? 0);
-        if ($fails >= 8) throw new ApiError(429, 'Per daug bandymų. Pabandykite po 15 min.');
+        if ($fails >= 8) throw new ApiError(429, 'Too many attempts. Try again in 15 minutes.');
         $byEmail = (int) (Db::one('SELECT COUNT(*) n FROM login_attempts WHERE email = ? AND at > ? AND ok = 0', [strtolower(trim($email)), gmdate('Y-m-d H:i:s', time() - 3600)])['n'] ?? 0);
-        if ($byEmail >= 20) throw new ApiError(429, 'Per daug bandymų šiai paskyrai. Pabandykite po valandos.');
+        if ($byEmail >= 20) throw new ApiError(429, 'Too many attempts for this account. Try again in an hour.');
         $u = Db::one('SELECT * FROM users WHERE email = ? AND active = 1', [strtolower(trim($email))]);
         $ok = $u && $u['pass_hash'] && password_verify($pass, $u['pass_hash']);
         Db::run('INSERT INTO login_attempts (ip, email, at, ok) VALUES (?, ?, ?, ?)', [$ip, strtolower(trim($email)), Db::now(), $ok ? 1 : 0]);
-        if (!$ok) { usleep(400000); throw new ApiError(401, 'Neteisingas el. paštas arba slaptažodis'); }
+        if (!$ok) { usleep(400000); throw new ApiError(401, 'Wrong email or password'); }
         if (password_needs_rehash($u['pass_hash'], PASSWORD_DEFAULT)) Db::run('UPDATE users SET pass_hash = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
         self::startSession();
         session_regenerate_id(true);
@@ -100,13 +100,13 @@ final class Auth
 
     public static function checkPassword(string $p): void
     {
-        if (mb_strlen($p) < 10) throw new ApiError(400, 'Slaptažodis turi būti bent 10 simbolių');
+        if (mb_strlen($p) < 10) throw new ApiError(400, 'Password must be at least 10 characters');
     }
 
     public static function createUser(string $name, string $email, string $role, ?string $pass = null, string $color = '#2F3BE8'): array
     {
         $email = strtolower(trim($email));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ApiError(400, 'Neteisingas el. paštas');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ApiError(400, 'Invalid email');
         if (Db::one('SELECT id FROM users WHERE email = ?', [$email])) throw new ApiError(409, 'Toks vartotojas jau yra');
         $token = null; $inviteHash = null; $exp = null;
         if ($pass !== null) self::checkPassword($pass);
@@ -120,7 +120,7 @@ final class Auth
     {
         self::checkPassword($pass);
         $u = Db::one('SELECT * FROM users WHERE invite_hash = ? AND active = 1', [hash('sha256', $token)]);
-        if (!$u || ($u['invite_expires'] && $u['invite_expires'] < Db::now())) throw new ApiError(400, 'Kvietimas negalioja arba pasibaigė – paprašykite naujo');
+        if (!$u || ($u['invite_expires'] && $u['invite_expires'] < Db::now())) throw new ApiError(400, 'Invite is invalid or expired. Ask for a new one');
         Db::run('UPDATE users SET pass_hash = ?, invite_hash = NULL, invite_expires = NULL WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
         return self::login($u['email'], $pass);
     }
@@ -128,7 +128,7 @@ final class Auth
     public static function changePassword(array $me, string $old, string $new): void
     {
         $u = Db::one('SELECT pass_hash FROM users WHERE id = ?', [$me['id']]);
-        if (!$u || !password_verify($old, (string) $u['pass_hash'])) throw new ApiError(400, 'Neteisingas dabartinis slaptažodis');
+        if (!$u || !password_verify($old, (string) $u['pass_hash'])) throw new ApiError(400, 'Current password is wrong');
         self::checkPassword($new);
         Db::run('UPDATE users SET pass_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $me['id']]);
     }

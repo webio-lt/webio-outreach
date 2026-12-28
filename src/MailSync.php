@@ -232,7 +232,7 @@ final class MailSync
                 if ($type === 'issiusta' && self::hasEvent($evs, 'issiusta', $date)) continue;
                 if ($type === 'priminimas' && (int) ($c['step'] ?? 0) >= 2 && self::hasEvent($evs, 'priminimas', $date)) continue;
                 if ($kid && !in_array($kid, $c['campaigns'] ?? [], true)) $ops[] = ['op' => 'patch', 'coll' => 'companies', 'id' => $c['id'], 'set' => ['campaigns' => array_values(array_merge($c['campaigns'] ?? [], [$kid]))]];
-                $txt = ($type === 'issiusta' ? '1-as laiškas' : 'priminimas') . ' · nuo ' . $sender;
+                $txt = ($type === 'issiusta' ? '1st email' : 'follow-up') . ' · from ' . $sender;
                 foreach (Rules::eventOps($c, $type, $txt, $date, $time, $kid, 'pastas', ['msg' => $msgid]) as $o) $ops[] = $o;
                 if ($type === 'issiusta' && in_array($c['status'] ?? '', ['juodrastis', 'rezervas', 'neatsake', 'issiusta'], true)) {
                     $ops[] = ['op' => 'patch', 'coll' => 'companies', 'id' => $c['id'], 'set' => ['next' => null, 'next_date' => null]];
@@ -288,7 +288,7 @@ final class MailSync
                     $evs = self::events($c['id']);
                     if ($auto) {
                         if (self::hasEvent($evs, 'pastaba', $date, null, $msgid)) continue;
-                        $ops[] = ['op' => 'add', 'coll' => 'events', 'value' => ['id' => Rules::eid('m'), 'company' => $c['id'], 'campaign' => null, 'date' => $date, 'time' => $time, 'type' => 'pastaba', 'text' => 'Automatinis atsakymas: ' . mb_substr($fresh ?: $subject, 0, 160), 'by' => 'pastas', 'msg' => $msgid]];
+                        $ops[] = ['op' => 'add', 'coll' => 'events', 'value' => ['id' => Rules::eid('m'), 'company' => $c['id'], 'campaign' => null, 'date' => $date, 'time' => $time, 'type' => 'pastaba', 'text' => 'Auto-reply: ' . mb_substr($fresh ?: $subject, 0, 160), 'by' => 'pastas', 'msg' => $msgid]];
                         continue;
                     }
                     $quote = '„' . mb_substr(preg_replace('/\s+/u', ' ', $fresh ?: $subject), 0, 180) . '“';
@@ -302,7 +302,7 @@ final class MailSync
                     } elseif (in_array($c['status'] ?? '', ['atsake', 'konsultacija', 'klientas'], true)) {
                         if (self::hasEvent($evs, 'gauta', $date, null, $msgid)) continue;
                         $ops[] = ['op' => 'add', 'coll' => 'events', 'value' => ['id' => Rules::eid('m'), 'company' => $c['id'], 'campaign' => null, 'date' => $date, 'time' => $time, 'type' => 'gauta', 'text' => $quote, 'by' => 'pastas', 'msg' => $msgid]];
-                        $ops[] = ['op' => 'patch', 'coll' => 'companies', 'id' => $c['id'], 'set' => ['next' => 'Atsakyti į laišką', 'next_date' => $date]];
+                        $ops[] = ['op' => 'patch', 'coll' => 'companies', 'id' => $c['id'], 'set' => ['next' => 'Reply to their email', 'next_date' => $date]];
                     } else {
                         if (self::hasEvent($evs, 'atsake', $date, null, $msgid)) continue;
                         $k = $this->campaignFor($c, $subject);
@@ -348,7 +348,7 @@ final class MailSync
         if (preg_match('/\b(5\d\d[ -]\d\.\d\.\d[^\n]{0,120})/', $t, $m)) return trim($m[1]);
         if (preg_match('/\b(4\d\d[ -]\d\.\d\.\d[^\n]{0,120})/', $t, $m)) return trim($m[1]);
         if (preg_match('/(address not found|user unknown|does not exist|mailbox unavailable|no such user)[^\n]{0,80}/i', $t, $m)) return trim($m[0]);
-        return 'Laiškas nepristatytas';
+        return 'Email bounced';
     }
 
     /** „Ne“ atsakymas (pagal laiško prašymą „atsakykite NE“) – tik aiškūs atvejai. */

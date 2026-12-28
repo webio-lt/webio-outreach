@@ -10,7 +10,7 @@ final class Crypto
     private static function key(): string
     {
         $k = base64_decode((string) (wm_config()['app_key'] ?? ''), true);
-        if (!$k || strlen($k) !== 32) throw new \RuntimeException('Netinkamas app_key konfigūracijoje');
+        if (!$k || strlen($k) !== 32) throw new \RuntimeException('Invalid app_key in config');
         return $k;
     }
 
@@ -19,7 +19,7 @@ final class Crypto
         $iv = random_bytes(12);
         $tag = '';
         $ct = openssl_encrypt($plain, 'aes-256-gcm', self::key(), OPENSSL_RAW_DATA, $iv, $tag, 'wm', 16);
-        if ($ct === false) throw new \RuntimeException('Nepavyko užšifruoti');
+        if ($ct === false) throw new \RuntimeException('Encryption failed');
         return 'g1:' . base64_encode($iv . $tag . $ct);
     }
 

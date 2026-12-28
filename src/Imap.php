@@ -15,12 +15,12 @@ final class Imap
     /** Tik viešas pašto serveris per IMAPS (993): neleidžia jungtis prie vidinių adresų (SSRF). */
     public static function assertPublicHost(string $host, int $port = 993): string
     {
-        if ($port !== 993) throw new \RuntimeException('Leidžiamas tik IMAPS prievadas 993');
+        if ($port !== 993) throw new \RuntimeException('Only IMAPS port 993 is allowed');
         if (!preg_match('/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i', $host)) throw new \RuntimeException('Neteisingas IMAP serverio pavadinimas');
         $ips = @gethostbynamel($host) ?: [];
         if (!$ips) throw new \RuntimeException("IMAP serveris $host nerastas");
         foreach ($ips as $ip) {
-            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) throw new \RuntimeException('IMAP serveris turi būti viešas adresas');
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) throw new \RuntimeException('The IMAP server must be a public address');
         }
         return $ips[0];
     }
@@ -35,7 +35,7 @@ final class Imap
         stream_set_timeout($s, $this->timeout);
         $this->s = $s;
         $greet = $this->line();
-        if (!str_starts_with($greet, '* OK')) throw new \RuntimeException('IMAP serveris neatsakė: ' . trim($greet));
+        if (!str_starts_with($greet, '* OK')) throw new \RuntimeException('IMAP server did not respond: ' . trim($greet));
     }
 
     public static function quote(string $v): string { return '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $v) . '"'; }
@@ -47,7 +47,7 @@ final class Imap
         } else {
             $r = $this->cmd('LOGIN ' . self::quote($user) . ' ' . self::quote($pass));
         }
-        if ($r['status'] !== 'OK') throw new \RuntimeException('Neteisingas prisijungimas prie pašto (' . trim($r['text']) . ')');
+        if ($r['status'] !== 'OK') throw new \RuntimeException('Mail login failed (' . trim($r['text']) . ')');
     }
 
     private function line(): string
@@ -55,7 +55,7 @@ final class Imap
         $l = fgets($this->s);
         if ($l === false) {
             $m = stream_get_meta_data($this->s);
-            throw new \RuntimeException($m['timed_out'] ? 'IMAP: baigėsi laukimo laikas' : 'IMAP: ryšys nutrūko');
+            throw new \RuntimeException($m['timed_out'] ? 'IMAP: timed out' : 'IMAP: connection lost');
         }
         return $l;
     }
