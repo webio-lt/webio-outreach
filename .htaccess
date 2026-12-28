@@ -1,0 +1,17 @@
+# Webio Marketing – kai repozitorija įdiegta į public_html: viskas per public/, vidiniai aplankai uždaryti
+Options -Indexes
+DirectoryIndex public/index.php
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteRule ^(src|bin|storage|tests|docs|tools|\.git|\.github)(/|$) - [F,L]
+RewriteRule ^(setup\.hash|README\.md|DEPLOY\.md|\.gitignore|\.env.*)$ - [F,L]
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<FilesMatch "\.(php|hash|md|json|gz|log|sqlite)$">
+Require all denied
+</FilesMatch>
+<Files "index.php">
+Require all granted
+</Files>

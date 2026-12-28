@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Webio Marketing</title>
+<meta name="color-scheme" content="light">
+<link rel="stylesheet" href="app/styles.css?v={{V}}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315161B'/%3E%3Crect x='6' y='19' width='4' height='7' rx='2' fill='%23F1F0EC'/%3E%3Crect x='14' y='13' width='4' height='13' rx='2' fill='%23F1F0EC'/%3E%3Crect x='22' y='6' width='4' height='20' rx='2' fill='%232F3BE8'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex, nofollow">
+<script src="app/app.js?v={{V}}" defer></script>
+</head>
+<body>
+<a class="skip" href="#view">Pereiti prie turinio</a>
+<div class="gate" id="gate" hidden></div>
+<div class="shell" id="shell">
+  <aside class="rail" aria-label="Pagrindinis meniu">
+    <a class="brand" href="#/siandien" aria-label="Webio Marketing – šiandien">
+      <span class="brand__word">Webio</span>
+      <span class="brand__sub">Marketing</span>
+    </a>
+
+    <div class="search" role="search">
+      <svg class="search__ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Įmonė ar el. paštas" aria-label="Ieškoti įmonės ar el. pašto"
+             aria-controls="q-results" aria-expanded="false">
+      <kbd class="search__kbd" aria-hidden="true">/</kbd>
+      <div id="q-results" class="search__results" role="listbox" hidden></div>
+    </div>
+
+    <a class="me-m" id="me-m" href="#/nustatymai" aria-label="Nustatymai"></a>
+
+    <nav class="nav" id="nav"></nav>
+
+    <div class="rail__foot">
+      <button class="sync" id="sync" type="button"></button>
+      <p class="proto"><span class="proto__dot" aria-hidden="true"></span>Jungiamasi…</p>
+      <div class="me" id="me"></div>
+    </div>
+  </aside>
+
+  <main id="view" class="view" tabindex="-1"></main>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Pagrindinis meniu"></nav>
+
+<dialog id="drawer" class="drawer" aria-labelledby="drawer-title"></dialog>
+<dialog id="modal" class="modal" aria-labelledby="modal-title"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+/storage/*
+!/storage/.gitignore
+!/storage/.htaccess
+/tests/tmp/
+.DS_Store
+/setup.hash
